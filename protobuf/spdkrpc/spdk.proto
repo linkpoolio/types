@@ -508,6 +508,7 @@ message EngineFrontendNvmeTcpPath {
     string nqn = 4;
     string nguid = 5;
     string ana_state = 6;
+    string transport = 7;
 }
 
 message EngineFrontend {
