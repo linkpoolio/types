@@ -20,6 +20,7 @@ service InstanceService {
 	rpc InstanceResume(InstanceResumeRequest) returns (google.protobuf.Empty) {}
 	rpc InstanceSwitchOverTarget(InstanceSwitchOverTargetRequest) returns (google.protobuf.Empty) {}
 	rpc InstanceDeleteTarget(InstanceDeleteTargetRequest) returns (google.protobuf.Empty) {}
+	rpc InstanceSetQosLimit(InstanceSetQosLimitRequest) returns (google.protobuf.Empty) {}
 
 	rpc LogSetLevel(LogSetLevelRequest) returns (google.protobuf.Empty);
 	rpc LogSetFlags(LogSetFlagsRequest) returns (google.protobuf.Empty);
@@ -46,6 +47,20 @@ message SpdkInstanceSpec {
 	int32 ublk_queue_depth = 9;
 	int32 ublk_number_of_queue = 10;
 	int32 snapshot_max_count = 11;
+	// qos_limits caps aggregate raid bdev I/O for engine instances. Mapped
+	// by the instance manager into spdkrpc.EngineCreateRequest.qos_limits
+	// which is then applied via SPDK's bdev_set_qos_limit on the raid bdev.
+	// All-zero fields means unlimited.
+	// Field 12 is reserved for the companion transport-address change.
+	QosLimits qos_limits = 13;
+}
+
+// QosLimits maps to SPDK's bdev_set_qos_limit parameters one-to-one.
+message QosLimits {
+	int64 rw_ios_per_sec = 1;
+	int64 rw_mb_per_sec = 2;
+	int64 r_mb_per_sec = 3;
+	int64 w_mb_per_sec = 4;
 }
 
 message InstanceSpec {
@@ -171,6 +186,16 @@ message InstanceDeleteTargetRequest {
 	DataEngine data_engine = 1;
 	string name = 2;
 	string type = 3;
+}
+
+// InstanceSetQosLimitRequest applies new per-instance QoS limits at runtime.
+// Only valid for engine instances on the v2 data engine; the instance manager
+// dispatches to SPDKClient.EngineSetQosLimit.
+message InstanceSetQosLimitRequest {
+	DataEngine data_engine = 1;
+	string name = 2;
+	string type = 3;
+	QosLimits qos_limits = 4;
 }
 
 message LogSetLevelRequest {
