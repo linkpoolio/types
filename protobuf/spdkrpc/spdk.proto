@@ -258,6 +258,16 @@ message ReplicaRebuildingDstShallowCopyStartRequest {
     string name = 1;
     string snapshot_name = 2;
     bool fast_sync = 3;
+    // dirty_cluster_list, when non-empty, tells the dst replica that the
+    // named snapshot's content is already present locally except for exactly
+    // these lvstore cluster indexes, so it may drive a range shallow copy of
+    // only these clusters instead of a full copy. SAFETY CONTRACT: the sender
+    // must guarantee the list is a complete superset of every diverged
+    // cluster for this snapshot (e.g. derived from a raid1 delta bitmap whose
+    // tracking provably covers the entire divergence window); an incomplete
+    // list silently corrupts the rebuilt replica. Empty means no such
+    // knowledge: the dst performs the ordinary full/checksum-driven copy.
+    repeated uint64 dirty_cluster_list = 4;
 }
 
 message ReplicaRebuildingDstShallowCopyCheckRequest {
