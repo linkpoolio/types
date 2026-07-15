@@ -34,6 +34,14 @@ message ProcessInstanceSpec {
 	repeated string args = 2;
 }
 
+// ReplicaTransportAddresses carries both transport-qualified NVMe-oF addresses
+// for a single replica. tcp_address is always populated on dual-listener-aware
+// replicas; rdma_address is empty on TCP-only storage nodes.
+message ReplicaTransportAddresses {
+	string tcp_address = 1;
+	string rdma_address = 2;
+}
+
 message SpdkInstanceSpec {
 	// Mode-discriminant field groups in SpdkInstanceSpec:
 	//   RAID1 engine:    replica_address_map (field 1) - N entries
@@ -85,6 +93,14 @@ message SpdkInstanceSpec {
 	// indices, and a salvage_requested flag for RecreateEC semantics.
 	// Nil for engine, replica, shard, and frontend instances.
 	ShardGroupSpec shard_group_spec = 15;
+
+	// replica_transport_address_map is the transport-aware replacement for
+	// replica_address_map. Keyed by replica name, each value carries the
+	// replica's tcp_address and (optionally) rdma_address so the engine can
+	// pick whichever transport matches its own node transport at attach time.
+	// Legacy replica_address_map is retained for wire compatibility with older
+	// managers that don't populate this map.
+	map<string, ReplicaTransportAddresses> replica_transport_address_map = 16;
 }
 
 message InstanceSpec {
@@ -114,6 +130,7 @@ message EngineFrontendNvmeTcpPath {
 	string nqn = 4;
 	string nguid = 5;
 	string ana_state = 6;
+	string transport = 7;
 }
 
 message InstanceStatus {
